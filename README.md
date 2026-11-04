@@ -6,6 +6,7 @@ A separate **agent preset** (mode) for DSH. It implements a strict two-phase san
 - Every intended action is first written into one sandbox document.
 - Every action is executed by reading that document back, never from a one-off tool argument.
 - The final answer is the `output` section of that document, printed by `sandbox_emit`.
+- `sandbox_emit` also writes the exact text to `OUTPUT.md` and registers both the output file and the full document as deliverables, so the Web UI shows a file card with a working path and preview.
 - Direct calls to other tools are blocked per agent.
 
 The mode appears in the existing mode picker beside the shipped modes. It does not add a panel, button, or option that competes with other settings.
@@ -24,7 +25,7 @@ SANDBOX.md  ──  brief / prepared output / prepared actions / notes
 sandbox_run                     sandbox_emit
    │                               │
    ▼                               ▼
-shell actions executed         exact output printed, turn ends
+shell actions executed         exact output printed, OUTPUT.md card
 ```
 
 ## Install
@@ -54,7 +55,7 @@ The model sees exactly seven tools:
 | `sandbox_doc_set` | Replace the `brief`, `output`, or `notes` section. |
 | `sandbox_set_actions` | Validate and replace the prepared action list. |
 | `sandbox_run` | Execute the prepared actions from the document. |
-| `sandbox_emit` | Print the `output` section and end the turn. |
+| `sandbox_emit` | Print the `output` section, write `OUTPUT.md`, present the output file, and end the turn. |
 
 All other tools are blocked by a preset-scoped guard. Global tools are also hidden from the agent with the same preset-scoped restriction, so they do not consume schema tokens or tempt the model.
 
@@ -87,11 +88,22 @@ Each session gets its own directory inside the workspace:
 ```text
 .sandbox/<session-id>/
   SANDBOX.md     # the single source of truth for actions and output
+  OUTPUT.md      # exact copy of the output section, written by sandbox_emit
   THOUGHTS.md    # append-only reasoning log
   .gitignore     # keeps the sandbox out of git
 ```
 
 The plugin writes these files directly. They are plugin-owned metadata, so they remain writable even in a read-only session; the sandbox does not use the model's file tools.
+
+### Where is the output?
+
+`sandbox_emit` does three things:
+
+1. returns the output text verbatim as the tool result;
+2. writes the same text to `OUTPUT.md`;
+3. appends a `deliverables/presented` record for `OUTPUT.md` and `SANDBOX.md`.
+
+The last step uses the same delivery surface as the built-in `present` tool, so the turn ends with two clickable cards: **OUTPUT.md** (the exact answer) and **SANDBOX.md** (the full document, including the action list and notes). Clicking a card previews it in the right Sidebar; the open control opens the file in the system's default application. The absolute paths are also shown by `sandbox_status`.
 
 ## Example
 
@@ -106,7 +118,7 @@ The plugin writes these files directly. They are plugin-owned metadata, so they 
 
 ## Design notes and limits
 
-- **A mode, not a new UI.** The only UI footprint is one extra row in the existing agent-preset picker, with a description that carries the token warning.
+- **A mode plus a delivery card.** The mode picker gets one extra row; the only other UI is the standard deliverables card at the end of the turn, which points at `OUTPUT.md` and `SANDBOX.md`. No new panel or competing control is added.
 - **Tool calls are blocked, assistant prose is not.** DSH has no plugin hook that erases text the model already streamed. The system prompt forbids prose, but a determined model can still emit it. The sandbox controls actions and the final output; it is not a security boundary against the model itself.
 - **Shell actions can edit the document.** The document is a normal file. A shell action could rewrite `SANDBOX.md`, so the guarantee is "the document is the only action/output source", not "the document cannot be tampered with by an action".
 - **One session, one sandbox.** The directory is keyed by session id, so parallel sessions do not share a document.

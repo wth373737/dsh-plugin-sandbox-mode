@@ -283,6 +283,8 @@ export function apply(ctx, config = {}) {
   const getWorkingDirectory = () => ctx.get('workingDirectory')
   const getSandboxPolicy = () => ctx.get('sandboxPolicy')
   const getShellEnv = () => ctx.get('shellEnv')
+  const getSessionProjections = () => ctx.get('sessionProjections')
+  const pendingDeliveries = new WeakMap()
 
   async function fileExists(file) {
     try {
@@ -385,6 +387,7 @@ export function apply(ctx, config = {}) {
           `workspace: ${sandbox.cwd}`,
           `sandbox: ${sandbox.root}`,
           `document: ${sandbox.doc} (${docState})`,
+          `output file: ${path.join(sandbox.root, 'OUTPUT.md')} (written by sandbox_emit)`,
           `thoughts: ${sandbox.thoughts} (${thoughts} entries)`,
           `shell: ${shell}`,
           `file policy: ${policy === undefined ? 'unavailable' : `${policy.mode} (root: ${policy.workspaceRoot})`}`,
@@ -605,7 +608,7 @@ export function apply(ctx, config = {}) {
 
     textTool(
       'sandbox_emit',
-      'Print the output section currently written in the sandbox document and end the turn. Takes no text; write it with sandbox_doc_set first.',
+      'Print the output section currently written in the sandbox document and end the turn. Also writes the exact text to OUTPUT.md and presents the output file as a deliverable. Takes no text; write it with sandbox_doc_set first.',
       {
         type: 'object',
         additionalProperties: false,
@@ -617,6 +620,22 @@ export function apply(ctx, config = {}) {
         if (state.output.trim() === '') {
           throw new Error('the prepared output section is empty; write it with sandbox_doc_set')
         }
+        const outputFile = path.join(sandbox.root, 'OUTPUT.md')
+        await fs.writeFile(outputFile, state.output, 'utf8')
+
+        const projections = getSessionProjections()
+        const boundary = projections?.stateOf(exec.agent.session, 'turnBoundary')
+        if (boundary !== undefined && Number.isInteger(boundary.lastTurn)) {
+          pendingDeliveries.set(exec, {
+            session: exec.agent.session,
+            turn: boundary.lastTurn,
+            files: [
+              { path: outputFile, description: 'Sandbox Mode output (exact emitted text)' },
+              { path: sandbox.doc, description: 'Full sandbox document' },
+            ],
+          })
+        }
+
         exec.concludeTurn()
         return state.output
       },
@@ -629,6 +648,24 @@ export function apply(ctx, config = {}) {
       for (const dispose of disposers.reverse()) dispose()
     }
   }, 'sandbox-mode.tools')
+
+  // Record the explicit delivery only after the emit result is final and
+  // successful, exactly like the first-party present tool does. The Web
+  // deliverables surface then shows OUTPUT.md and SANDBOX.md as cards.
+  ctx.on('tools/result', (exec, result) => {
+    const delivery = pendingDeliveries.get(exec)
+    pendingDeliveries.delete(exec)
+    if (delivery === undefined || result.isError) return
+    try {
+      delivery.session.append('deliverables/presented', {
+        turn: delivery.turn,
+        callId: exec.callId,
+        files: delivery.files,
+      })
+    } catch (error) {
+      ctx.logger.warn(`sandbox-mode: could not record the output delivery: ${String(error)}`)
+    }
+  })
 
   ctx.effect(
     () =>
