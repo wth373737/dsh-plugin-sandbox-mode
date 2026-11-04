@@ -606,15 +606,31 @@ export function apply(ctx, config = {}) {
       },
     ),
 
-    textTool(
-      'sandbox_emit',
-      'Print the output section currently written in the sandbox document and end the turn. Also writes the exact text to OUTPUT.md and presents the output file as a deliverable. Takes no text; write it with sandbox_doc_set first.',
-      {
+    {
+      name: 'sandbox_emit',
+      description:
+        'Print the output section currently written in the sandbox document and end the turn. Also writes the exact text to OUTPUT.md, returns that path in the result, and presents the output file as a deliverable. Takes no text; write it with sandbox_doc_set first.',
+      parameters: {
         type: 'object',
         additionalProperties: false,
         properties: {},
       },
-      async (_args, exec) => {
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['output', 'file'],
+          properties: {
+            output: { type: 'string' },
+            file: { type: 'string' },
+          },
+        },
+        render: (_args, value) => [
+          { type: 'text', text: `Sandbox output file: ${value.file}` },
+          { type: 'text', text: value.output },
+        ],
+      },
+      async execute(_args, exec) {
         const sandbox = await resolveSandbox(exec)
         const state = parseDoc(await readDocOrInit(sandbox))
         if (state.output.trim() === '') {
@@ -637,9 +653,9 @@ export function apply(ctx, config = {}) {
         }
 
         exec.concludeTurn()
-        return state.output
+        return { output: state.output, file: outputFile }
       },
-    ),
+    },
   ]
 
   ctx.effect(() => {

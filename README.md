@@ -6,7 +6,7 @@ A separate **agent preset** (mode) for DSH. It implements a strict two-phase san
 - Every intended action is first written into one sandbox document.
 - Every action is executed by reading that document back, never from a one-off tool argument.
 - The final answer is the `output` section of that document, printed by `sandbox_emit`.
-- `sandbox_emit` also writes the exact text to `OUTPUT.md` and registers both the output file and the full document as deliverables, so the Web UI shows a file card with a working path and preview.
+- `sandbox_emit` also writes the exact text to `OUTPUT.md` and registers both the output file and the full document as deliverables, so the Web UI shows a file card with a working path and preview. Its tool result starts with the absolute `OUTPUT.md` path, followed by the exact text.
 - Direct calls to other tools are blocked per agent.
 
 The mode appears in the existing mode picker beside the shipped modes. It does not add a panel, button, or option that competes with other settings.
@@ -55,7 +55,7 @@ The model sees exactly seven tools:
 | `sandbox_doc_set` | Replace the `brief`, `output`, or `notes` section. |
 | `sandbox_set_actions` | Validate and replace the prepared action list. |
 | `sandbox_run` | Execute the prepared actions from the document. |
-| `sandbox_emit` | Print the `output` section, write `OUTPUT.md`, present the output file, and end the turn. |
+| `sandbox_emit` | Print the `output` section, return its `OUTPUT.md` path, write `OUTPUT.md`, present the output file, and end the turn. |
 
 All other tools are blocked by a preset-scoped guard. Global tools are also hidden from the agent with the same preset-scoped restriction, so they do not consume schema tokens or tempt the model.
 
@@ -99,11 +99,11 @@ The plugin writes these files directly. They are plugin-owned metadata, so they 
 
 `sandbox_emit` does three things:
 
-1. returns the output text verbatim as the tool result;
+1. returns the absolute path of `OUTPUT.md` and the exact output text as the tool result;
 2. writes the same text to `OUTPUT.md`;
 3. appends a `deliverables/presented` record for `OUTPUT.md` and `SANDBOX.md`.
 
-The last step uses the same delivery surface as the built-in `present` tool, so the turn ends with two clickable cards: **OUTPUT.md** (the exact answer) and **SANDBOX.md** (the full document, including the action list and notes). Clicking a card previews it in the right Sidebar; the open control opens the file in the system's default application. The absolute paths are also shown by `sandbox_status`.
+The first line of the tool result is the path, so the file is visible in the chat even if the delivery card is collapsed. The last step uses the same delivery surface as the built-in `present` tool, so the turn ends with two clickable cards: **OUTPUT.md** (the exact answer) and **SANDBOX.md** (the full document, including the action list and notes). Clicking a card previews it in the right Sidebar; the open control opens the file in the system's default application. The absolute paths are also shown by `sandbox_status`.
 
 ## Example
 
