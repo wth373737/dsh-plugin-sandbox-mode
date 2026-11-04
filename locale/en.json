@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sandbox Mode",
+    "description": "A strict two-phase sandbox: reasoning only writes the sandbox document, and all actions and final output run from that document. This mode uses more tokens."
+  }
+}

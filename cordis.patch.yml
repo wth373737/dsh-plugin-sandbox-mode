@@ -1,0 +1,38 @@
+# Sandbox Mode bundle: a separate agent preset, not a new control surface.
+# The preset appears beside the shipped modes in the existing mode picker.
+- insert:
+    - id: preset-sandbox
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: sandbox
+        name: 沙盒模式
+        description: "严格两阶段沙盒：推理只写入沙盒文档，行动与最终输出都必须从文档运行。多轮读写与校验会消耗更多 token。"
+        order: 40
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                You are a coding agent working in Sandbox Mode. You have no direct action or output channel: reasoning is recorded with sandbox_think, actions are written into and run from the sandbox document, and the final answer is printed from that document with sandbox_emit. Never write user-facing prose in an assistant message; every assistant message must contain only sandbox tool calls.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: sandbox-mode
+            name: dsh-plugin-sandbox-mode
+            config:
+              dir: .sandbox
+              defaultTimeoutMs: 120000
+              maxTotalOutputChars: 60000
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
