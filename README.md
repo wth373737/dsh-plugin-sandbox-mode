@@ -30,13 +30,21 @@ shell actions executed         exact output printed, OUTPUT.md card
 
 ## Install
 
-The bundle is a normal DSH bundle. From a checkout of this repository:
+**From GitHub (recommended)** — open **Plugins → + Add plugin** in DSH and enter:
+
+```text
+github:wth373737/dsh-plugin-sandbox-mode
+```
+
+then **restart DSH once** (the preset and its guard are registered by the Host at startup).
+
+**From a local checkout (development)** — install the bundle by absolute path, either through the plugin manager's `install_bundle` or by asking the agent to do it:
 
 ```text
 plugin_manager action=install_bundle target=<absolute path to this directory>
 ```
 
-The bundle inserts one preset row (`preset-sandbox`) and one child plugin row (`sandbox-mode`). The child plugin is this package; the preset can resolve it from the profile after installation. No existing preset, menu, or setting is modified.
+Either way the bundle inserts one preset row (`preset-sandbox`) and one child plugin row (`sandbox-mode`). The child plugin is this package; the preset resolves it from the profile after installation. No existing preset, menu, or setting is modified, and the new mode appears beside the shipped ones in the mode picker.
 
 Requirements:
 
