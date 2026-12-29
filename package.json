@@ -1,7 +1,10 @@
 {
   "name": "dsh-plugin-sandbox-mode",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Sandbox Mode for DeepSeek Harness: reasoning edits a sandbox document, and every action and final output is run from that document.",
+  "engines": {
+    "dsh": ">=0.4.0-rc.1 <0.5.0-0"
+  },
   "type": "module",
   "main": "index.js",
   "exports": {

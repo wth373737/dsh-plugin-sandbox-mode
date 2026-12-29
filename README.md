@@ -1,5 +1,7 @@
 # Sandbox Mode for DeepSeek Harness
 
+> **DSH compatibility:** v0.1.5 adapts to DSH **0.4.0-rc.1** (`engines.dsh: ">=0.4.0-rc.1 <0.5.0-0"`); metadata/docs only, runtime code unchanged. Verified in an isolated sandboxed 0.4.0-rc.1 probe (registration/activation/read-only tool surface; no shell action or real sandbox policy was touched).
+
 A separate **agent preset** (mode) for DSH. It implements a strict two-phase sandbox:
 
 - The agent's reasoning is recorded in a thought log.
